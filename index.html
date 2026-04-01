@@ -117,6 +117,24 @@ input{font-family:inherit;outline:none;-webkit-tap-highlight-color:transparent}
 .prompt-hint{font-size:.82rem;color:var(--dim);font-style:italic}
 .prompt-def{font-size:.88rem;color:var(--teal)}
 
+.hear-btn{
+  background:linear-gradient(135deg,var(--teal),#14b8a6);color:var(--bg);
+  font-size:1.1rem;font-weight:700;padding:14px 32px;border-radius:50px;
+  display:flex;align-items:center;gap:8px;justify-content:center;
+  box-shadow:0 4px 15px rgba(45,212,191,.3);transition:all .2s;
+}
+.hear-btn:active{transform:scale(.95)}
+.hear-btn.playing{animation:pulse .6s ease}
+
+.flash-word{
+  font-size:clamp(1.8rem,6vw,2.8rem);font-weight:800;letter-spacing:2px;
+  color:var(--gold);opacity:1;transition:opacity .4s ease;
+}
+.flash-word.fading{opacity:0}
+
+.flash-hint{font-size:.75rem;color:var(--dim);margin-top:4px}
+.word-length{font-size:.8rem;color:var(--dim);margin-top:2px}
+
 .letter-blanks{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:6px 0}
 .letter-blank{
   width:34px;height:42px;background:rgba(124,58,237,.1);border:2px solid rgba(124,58,237,.3);
@@ -397,6 +415,15 @@ function updHUD(){
   $('hProg').style.width=(S.qt>0?(S.qi/S.qt)*100:0)+'%';
 }
 
+/* ===== TEXT-TO-SPEECH ===== */
+function sayWord(word){
+  if(!window.speechSynthesis)return;
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(word);
+  u.rate=0.85;u.pitch=1;u.volume=1;
+  window.speechSynthesis.speak(u);
+}
+
 function getRank(){let r=RANKS[0];for(const x of RANKS)if(S.xp>=x.t)r=x;return r}
 function getNext(){for(const r of RANKS)if(S.xp<r.t)return r;return null}
 function mastCt(){return Object.values(S.ws).filter(x=>x.m).length}
@@ -467,11 +494,27 @@ function rSprint(g){
   const lbl=document.createElement('div');lbl.className='round-label';
   lbl.textContent=S.mode==='boss'?'🔥 BOSS BATTLE':'⚡ SPELL SPRINT';
   const pa=document.createElement('div');pa.className='prompt-area';
-  const h=document.createElement('div');h.className='prompt-hint';h.textContent='Spell this word:';
-  const d=document.createElement('div');d.className='prompt-def';d.textContent='"'+w.def+'"';
-  pa.appendChild(h);pa.appendChild(d);
-  if(w.cap){const c=document.createElement('div');c.style.cssText='font-size:.75rem;color:var(--gold)';c.textContent='⚠ Watch your capitals!';pa.appendChild(c)}
-  const ia=document.createElement('div');ia.className='input-area';
+
+  // Flash the word for 1.5s then hide it
+  const fw=document.createElement('div');fw.className='flash-word';fw.textContent=w.w;
+  const fh=document.createElement('div');fh.className='flash-hint';fh.textContent='Memorize the spelling!';
+  pa.appendChild(fw);pa.appendChild(fh);
+
+  // Hear button (appears after flash)
+  const hb=document.createElement('button');hb.className='hear-btn';hb.style.display='none';
+  hb.textContent='🔊 Hear the Word';
+  hb.onclick=()=>{sayWord(w.w);hb.classList.add('playing');setTimeout(()=>hb.classList.remove('playing'),600)};
+
+  const wl=document.createElement('div');wl.className='word-length';wl.style.display='none';
+  wl.textContent=w.w.length+' letters';
+
+  const capWarn=document.createElement('div');capWarn.style.cssText='font-size:.75rem;color:var(--gold);display:none';
+  capWarn.textContent='⚠ Watch your capitals!';
+
+  pa.appendChild(hb);pa.appendChild(wl);
+  if(w.cap)pa.appendChild(capWarn);
+
+  const ia=document.createElement('div');ia.className='input-area';ia.style.display='none';
   const inp=document.createElement('input');inp.type='text';inp.className='spell-input';inp.id='sInp';
   inp.autocomplete='off';inp.autocapitalize='off';inp.spellcheck=false;inp.placeholder='Type the word...';
   const btn=document.createElement('button');btn.className='submit-btn';btn.textContent='Cast Spell ✨';
@@ -479,7 +522,17 @@ function rSprint(g){
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')chkTyped(inp,w.w)});
   ia.appendChild(inp);ia.appendChild(btn);
   g.appendChild(lbl);g.appendChild(pa);g.appendChild(ia);
-  inp.focus();
+
+  // Flash sequence: show word 1.5s → fade → reveal input + hear button
+  setTimeout(()=>{fw.classList.add('fading');fh.textContent=''},1500);
+  setTimeout(()=>{
+    fw.style.display='none';fh.style.display='none';
+    hb.style.display='flex';wl.style.display='block';
+    if(w.cap)capWarn.style.display='block';
+    ia.style.display='flex';
+    inp.focus();
+    sayWord(w.w);
+  },1900);
 }
 
 /* ===== FIX ===== */
@@ -490,8 +543,10 @@ function rFix(g){
   const pa=document.createElement('div');pa.className='prompt-area';
   const h=document.createElement('div');h.className='prompt-hint';h.textContent='This spelling is wrong. Fix it!';
   const pw=document.createElement('div');pw.className='prompt-word mis';pw.textContent=mis;
-  const d=document.createElement('div');d.className='prompt-def';d.textContent='"'+w.def+'"';
-  pa.appendChild(h);pa.appendChild(pw);pa.appendChild(d);
+  pa.appendChild(h);pa.appendChild(pw);
+  const hb=document.createElement('button');hb.className='hear-btn';hb.style.cssText='font-size:.85rem;padding:8px 20px;margin-top:4px';
+  hb.textContent='🔊 Hear it';hb.onclick=()=>sayWord(w.w);
+  pa.appendChild(hb);
   const ia=document.createElement('div');ia.className='input-area';
   const inp=document.createElement('input');inp.type='text';inp.className='spell-input';inp.id='sInp';
   inp.autocomplete='off';inp.autocapitalize='off';inp.spellcheck=false;inp.value=mis;
@@ -514,7 +569,8 @@ function rMissing(g){
   lbl.textContent=S.mode==='boss'?'🔥 BOSS BATTLE':'🔤 MISSING LETTERS';
   const pa=document.createElement('div');pa.className='prompt-area';
   const h=document.createElement('div');h.className='prompt-hint';h.textContent='Fill in the missing letters:';
-  const d=document.createElement('div');d.className='prompt-def';d.textContent='"'+w.def+'"';
+  const hb=document.createElement('button');hb.className='hear-btn';hb.style.cssText='font-size:.85rem;padding:8px 20px;margin-top:4px';
+  hb.textContent='🔊 Hear it';hb.onclick=()=>sayWord(w.w);
   const lb=document.createElement('div');lb.className='letter-blanks';lb.id='lBlanks';
   for(let i=0;i<word.length;i++){
     const b=document.createElement('div');b.className='letter-blank';
@@ -522,7 +578,7 @@ function rMissing(g){
     if(!blanked.has(i)){b.classList.add('revealed');b.textContent=word[i]}
     lb.appendChild(b);
   }
-  pa.appendChild(h);pa.appendChild(d);pa.appendChild(lb);
+  pa.appendChild(h);pa.appendChild(hb);pa.appendChild(lb);
 
   const ia=document.createElement('div');ia.className='input-area';
   const inp=document.createElement('input');inp.type='text';inp.className='spell-input';inp.id='sInp';
@@ -564,8 +620,10 @@ function rScramble(g){
   const pa=document.createElement('div');pa.className='prompt-area';
   const h=document.createElement('div');h.className='prompt-hint';h.textContent='Unscramble this word:';
   const pw=document.createElement('div');pw.className='prompt-word';pw.style.cssText='letter-spacing:4px;color:var(--teal)';pw.textContent=scr;
-  const d=document.createElement('div');d.className='prompt-def';d.textContent='"'+w.def+'"';
-  pa.appendChild(h);pa.appendChild(pw);pa.appendChild(d);
+  pa.appendChild(h);pa.appendChild(pw);
+  const hb=document.createElement('button');hb.className='hear-btn';hb.style.cssText='font-size:.85rem;padding:8px 20px;margin-top:4px';
+  hb.textContent='🔊 Hear it';hb.onclick=()=>sayWord(w.w);
+  pa.appendChild(hb);
   if(w.cap){const c=document.createElement('div');c.style.cssText='font-size:.75rem;color:var(--gold)';c.textContent='⚠ Watch your capitals!';pa.appendChild(c)}
   const ia=document.createElement('div');ia.className='input-area';
   const inp=document.createElement('input');inp.type='text';inp.className='spell-input';inp.id='sInp';
@@ -597,8 +655,9 @@ function rCapital(g){
   lbl.textContent=S.mode==='boss'?'🔥 BOSS BATTLE':'🎯 CAPITAL CHECK';
   const pa=document.createElement('div');pa.className='prompt-area';
   const h=document.createElement('div');h.className='prompt-hint';h.textContent='Pick the correctly spelled version:';
-  const d=document.createElement('div');d.className='prompt-def';d.textContent='"'+w.def+'"';
-  pa.appendChild(h);pa.appendChild(d);
+  const hb=document.createElement('button');hb.className='hear-btn';hb.style.cssText='font-size:.85rem;padding:8px 20px;margin-top:4px';
+  hb.textContent='🔊 Hear it';hb.onclick=()=>sayWord(w.w);
+  pa.appendChild(h);pa.appendChild(hb);
 
   const cg=document.createElement('div');cg.className='choices-grid';cg.id='cGrid';
   so.forEach(o=>{
@@ -659,13 +718,14 @@ function showCorr(word,cb){
   lab.textContent='The correct spelling is:';
   const cw=document.createElement('div');cw.className='correction-word';cw.textContent=word;
   const wd=WORDS.find(x=>x.w===word);
-  const df=document.createElement('div');df.style.cssText='font-size:.82rem;color:var(--dim);margin:6px 0';
-  df.textContent=wd?wd.def:'';
+  const hb=document.createElement('button');hb.className='hear-btn';hb.style.cssText='font-size:.85rem;padding:8px 20px;margin:6px auto';
+  hb.textContent='🔊 Hear it again';hb.onclick=()=>sayWord(word);
   const tr=document.createElement('div');tr.className='tricky-highlight';
   tr.textContent='Tricky part: '+(wd?wd.tricky:'');
   const btn=document.createElement('button');btn.className='correction-btn';btn.textContent='Got it! 💪';
   btn.onclick=cb;
-  card.appendChild(lab);card.appendChild(cw);card.appendChild(df);card.appendChild(tr);card.appendChild(btn);
+  card.appendChild(lab);card.appendChild(cw);card.appendChild(hb);card.appendChild(tr);card.appendChild(btn);
+  sayWord(word);
   g.appendChild(card);
   setTimeout(()=>{if(card.isConnected)cb()},5000);
 }
