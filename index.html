@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Spell Quest - The Enchanted Library</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a1a;--card:#151530;--accent:#7c3aed;--accent2:#a855f7;
+  --gold:#fbbf24;--teal:#2dd4bf;--pink:#f472b6;--red:#ef4444;
+  --green:#22c55e;--blue:#3b82f6;--text:#e2e8f0;--dim:#64748b;
+  --glow:0 0 20px rgba(124,58,237,.4);
+}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);
+  color:var(--text);min-height:100vh;overflow-x:hidden;
+  background-image:radial-gradient(ellipse at 20% 50%,rgba(124,58,237,.08) 0%,transparent 50%),
+    radial-gradient(ellipse at 80% 20%,rgba(45,212,191,.06) 0%,transparent 50%);
+}
+button{font-family:inherit;cursor:pointer;border:none;outline:none;-webkit-tap-highlight-color:transparent}
+input{font-family:inherit;outline:none;-webkit-tap-highlight-color:transparent}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@keyframes popIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes starBurst{0%{opacity:1;transform:scale(0) rotate(0deg)}100%{opacity:0;transform:scale(2) rotate(180deg)}}
+@keyframes comboFire{0%,100%{text-shadow:0 0 10px var(--gold)}50%{text-shadow:0 0 25px var(--gold),0 0 40px #f97316}}
+@keyframes typeGlow{0%,100%{box-shadow:0 0 15px rgba(124,58,237,.3)}50%{box-shadow:0 0 30px rgba(124,58,237,.6)}}
+
+.screen{display:none;animation:fadeIn .4s ease}
+.screen.active{display:flex;flex-direction:column;align-items:center}
+.hidden{display:none!important}
+
+/* ===== START SCREEN ===== */
+#startScreen{padding:30px 20px;min-height:100vh;justify-content:center;gap:18px}
+.game-title{
+  font-size:clamp(2rem,6vw,3.2rem);font-weight:800;text-align:center;
+  background:linear-gradient(135deg,var(--accent2),var(--teal),var(--gold));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;letter-spacing:-1px;line-height:1.2;
+}
+.game-subtitle{color:var(--dim);font-size:1rem;text-align:center;margin-top:-8px}
+.title-icon{font-size:3rem;text-align:center;animation:float 3s ease-in-out infinite}
+
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:400px;margin:8px 0}
+.mode-card{
+  background:var(--card);border:2px solid rgba(124,58,237,.2);border-radius:16px;
+  padding:14px 10px;text-align:center;transition:all .2s;
+}
+.mode-card:active{transform:scale(.96)}
+.mode-card.selected{border-color:var(--accent);box-shadow:var(--glow)}
+.mode-icon{font-size:1.6rem;margin-bottom:4px}
+.mode-name{font-size:.82rem;font-weight:700}
+.mode-desc{font-size:.68rem;color:var(--dim);margin-top:2px}
+
+.start-btn{
+  background:linear-gradient(135deg,var(--accent),#9333ea);color:#fff;
+  font-size:1.15rem;font-weight:700;padding:15px 48px;border-radius:50px;
+  box-shadow:0 4px 20px rgba(124,58,237,.4);transition:all .2s;width:100%;max-width:320px;
+}
+.start-btn:active{transform:scale(.95)}
+.boss-btn{
+  background:var(--card);border:1px solid rgba(239,68,68,.3);color:var(--red);
+  font-size:.9rem;font-weight:700;padding:12px 32px;border-radius:50px;
+  width:100%;max-width:320px;transition:all .2s;
+}
+.boss-btn:active{transform:scale(.95)}
+.word-count-badge{
+  background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.25);
+  border-radius:12px;padding:7px 16px;font-size:.82rem;color:var(--accent2);
+}
+.stats-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.stat-chip{
+  background:var(--card);border-radius:10px;padding:7px 12px;
+  font-size:.72rem;color:var(--dim);display:flex;align-items:center;gap:5px;
+}
+.stat-chip b{color:var(--gold);font-size:.85rem}
+
+/* ===== HUD ===== */
+#hud{
+  display:none;position:fixed;top:0;left:0;right:0;z-index:100;
+  background:linear-gradient(180deg,rgba(10,10,26,.95),rgba(10,10,26,.8));
+  backdrop-filter:blur(10px);padding:10px 16px;
+  border-bottom:1px solid rgba(124,58,237,.2);
+}
+.hud-row{display:flex;justify-content:space-between;align-items:center}
+.hud-left,.hud-right{display:flex;align-items:center;gap:10px}
+.hud-score{font-weight:700;color:var(--gold);font-size:1.1rem}
+.hud-streak{font-weight:700;color:var(--pink);font-size:.9rem}
+.hud-streak.fire{animation:comboFire 1s ease infinite}
+.hud-round{font-size:.75rem;color:var(--dim)}
+.hud-hearts{display:flex;gap:3px;font-size:1.1rem}
+.hud-exit{
+  background:rgba(255,255,255,.08);border-radius:50%;width:30px;height:30px;
+  display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:.9rem;
+}
+.progress-wrap{width:100%;height:5px;background:rgba(255,255,255,.08);border-radius:3px;margin-top:7px}
+.progress-fill{height:100%;border-radius:3px;transition:width .4s ease;background:linear-gradient(90deg,var(--accent),var(--teal))}
+
+/* ===== GAME SCREEN ===== */
+#gameScreen{padding:80px 20px 30px;min-height:100vh;justify-content:flex-start;gap:14px}
+.round-label{
+  font-size:.78rem;color:var(--accent2);font-weight:600;letter-spacing:1px;
+  text-transform:uppercase;animation:slideDown .3s ease;
+}
+.prompt-area{
+  background:var(--card);border-radius:20px;padding:22px;width:100%;max-width:440px;
+  text-align:center;border:1px solid rgba(124,58,237,.15);animation:fadeIn .3s ease;
+  min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+}
+.prompt-word{font-size:clamp(1.5rem,5vw,2.2rem);font-weight:800;letter-spacing:1px}
+.prompt-word.mis{color:var(--red);text-decoration:line-through;text-decoration-color:rgba(239,68,68,.4)}
+.prompt-hint{font-size:.82rem;color:var(--dim);font-style:italic}
+.prompt-def{font-size:.88rem;color:var(--teal)}
+
+.letter-blanks{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.letter-blank{
+  width:34px;height:42px;background:rgba(124,58,237,.1);border:2px solid rgba(124,58,237,.3);
+  border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;font-weight:700;transition:all .2s;
+}
+.letter-blank.revealed{color:var(--dim);font-size:1rem}
+.letter-blank.filled{border-color:var(--accent);background:rgba(124,58,237,.2)}
+.letter-blank.cok{border-color:var(--green);background:rgba(34,197,94,.12);color:var(--green)}
+.letter-blank.cerr{border-color:var(--red);background:rgba(239,68,68,.12);color:var(--red)}
+
+.input-area{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.spell-input{
+  width:100%;padding:15px 18px;font-size:1.25rem;font-weight:600;text-align:center;
+  background:var(--card);border:2px solid rgba(124,58,237,.3);border-radius:16px;
+  color:var(--text);letter-spacing:2px;transition:all .3s;
+}
+.spell-input:focus{border-color:var(--accent);animation:typeGlow 2s ease infinite}
+.spell-input.ok{border-color:var(--green);background:rgba(34,197,94,.08)}
+.spell-input.err{border-color:var(--red);animation:shake .4s ease}
+
+.submit-btn{
+  background:linear-gradient(135deg,var(--accent),#9333ea);color:#fff;
+  font-size:1rem;font-weight:700;padding:13px 36px;border-radius:50px;
+  box-shadow:0 4px 15px rgba(124,58,237,.3);transition:all .2s;width:100%;max-width:280px;
+}
+.submit-btn:active{transform:scale(.95)}
+
+.choices-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%;max-width:440px}
+.choice-btn{
+  background:var(--card);border:2px solid rgba(124,58,237,.2);border-radius:14px;
+  padding:13px 10px;font-size:1rem;font-weight:600;color:var(--text);transition:all .2s;text-align:center;
+}
+.choice-btn:active{transform:scale(.96)}
+.choice-btn.cok{border-color:var(--green);background:rgba(34,197,94,.12);color:var(--green)}
+.choice-btn.cerr{border-color:var(--red);background:rgba(239,68,68,.12);color:var(--red)}
+
+/* ===== FEEDBACK ===== */
+.feedback{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:200;
+  font-size:1.6rem;font-weight:800;padding:14px 28px;border-radius:18px;
+  animation:popIn .3s ease;pointer-events:none;text-align:center;
+}
+.feedback.ok{background:rgba(34,197,94,.2);color:var(--green);border:2px solid var(--green)}
+.feedback.err{background:rgba(239,68,68,.2);color:var(--red);border:2px solid var(--red)}
+.fb-sub{font-size:.82rem;font-weight:400;margin-top:3px;opacity:.8}
+
+.correction-card{
+  background:var(--card);border:2px solid var(--gold);border-radius:16px;
+  padding:20px;width:100%;max-width:440px;text-align:center;animation:fadeIn .3s ease;
+}
+.correction-word{font-size:1.7rem;font-weight:800;color:var(--gold);letter-spacing:2px;margin:6px 0}
+.correction-btn{
+  margin-top:10px;background:var(--gold);color:var(--bg);font-weight:700;
+  padding:11px 28px;border-radius:50px;font-size:.92rem;
+}
+.tricky-highlight{
+  display:inline-block;background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.3);
+  border-radius:8px;padding:4px 10px;margin-top:6px;font-size:.9rem;color:var(--gold);font-weight:600;
+}
+
+.star-particle{
+  position:fixed;pointer-events:none;z-index:300;font-size:1.4rem;
+  animation:starBurst .8s ease forwards;
+}
+
+/* ===== SUMMARY ===== */
+#sumScreen{padding:30px 20px;min-height:100vh;justify-content:center;gap:14px}
+.sum-title{font-size:1.8rem;font-weight:800;text-align:center}
+.sum-title.perfect{
+  background:linear-gradient(135deg,var(--gold),#f97316,var(--pink));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.sum-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:380px}
+.sum-stat{
+  background:var(--card);border-radius:14px;padding:14px;text-align:center;
+  border:1px solid rgba(124,58,237,.15);
+}
+.sum-stat .val{font-size:1.5rem;font-weight:800;color:var(--gold)}
+.sum-stat .lbl{font-size:.72rem;color:var(--dim);margin-top:3px}
+
+.word-results{
+  width:100%;max-width:440px;display:flex;flex-direction:column;gap:5px;
+  max-height:220px;overflow-y:auto;padding:4px;
+}
+.word-result{
+  display:flex;justify-content:space-between;align-items:center;
+  background:var(--card);border-radius:10px;padding:9px 12px;font-size:.82rem;
+}
+.word-result.wok{border-left:3px solid var(--green)}
+.word-result.werr{border-left:3px solid var(--red)}
+
+.sum-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.sum-btn{padding:13px 26px;border-radius:50px;font-weight:700;font-size:.9rem;transition:all .2s}
+.sum-btn:active{transform:scale(.95)}
+.sum-btn.primary{background:linear-gradient(135deg,var(--accent),#9333ea);color:#fff}
+.sum-btn.secondary{background:var(--card);color:var(--text);border:1px solid rgba(124,58,237,.3)}
+
+.rank-display{text-align:center;padding:10px}
+.rank-icon{font-size:2.4rem;animation:float 2s ease-in-out infinite}
+.rank-name{font-size:1rem;font-weight:700;color:var(--accent2);margin-top:3px}
+.rank-bar{width:180px;height:7px;background:rgba(255,255,255,.08);border-radius:4px;margin:6px auto 0}
+.rank-bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--gold))}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:2px}
+
+@media(max-width:480px){
+  .choices-grid{grid-template-columns:1fr}
+  .letter-blank{width:28px;height:36px;font-size:1rem}
+}
+</style>
+</head>
+<body>
+
+<div id="startScreen" class="screen active">
+  <div class="title-icon">&#x1F4D6;</div>
+  <div class="game-title">Spell Quest</div>
+  <div class="game-subtitle">The Enchanted Library</div>
+  <div class="word-count-badge" id="wordBadge">20 words loaded</div>
+  <div class="stats-row" id="statsRow">
+    <div class="stat-chip">Best <b id="stBest">0</b></div>
+    <div class="stat-chip">Mastered <b id="stMast">0</b>/20</div>
+  </div>
+  <div class="mode-grid" id="modeGrid"></div>
+  <button class="start-btn" id="startBtn" onclick="startAdventure()">Begin Quest &#x2728;</button>
+  <button class="boss-btn" onclick="startBoss()">&#x1F525; Boss Battle &mdash; Review Weak Words</button>
+</div>
+
+<div id="hud">
+  <div class="hud-row">
+    <div class="hud-left">
+      <button class="hud-exit" onclick="exitGame()">&#x2715;</button>
+      <div class="hud-score" id="hScore">0</div>
+      <div class="hud-streak" id="hStreak"></div>
+    </div>
+    <div class="hud-right">
+      <div class="hud-round" id="hRound"></div>
+      <div class="hud-hearts" id="hHearts"></div>
+    </div>
+  </div>
+  <div class="progress-wrap"><div class="progress-fill" id="hProg"></div></div>
+</div>
+
+<div id="gameScreen" class="screen"></div>
+<div id="sumScreen" class="screen"></div>
+<div id="feedback" class="feedback hidden"></div>
+
+<script>
+/* ===== WORD DATA ===== */
+const WORDS=[
+  {w:'chlorine',     cap:false,tricky:'lor',  def:'a chemical element used to purify water'},
+  {w:'Exodus',       cap:true, tricky:'Ex',   def:'a mass departure; a book of the Bible'},
+  {w:'expanse',      cap:false,tricky:'anse', def:'a wide, open area or stretch'},
+  {w:'copper',       cap:false,tricky:'pp',   def:'a reddish-brown metal'},
+  {w:'demeanor',     cap:false,tricky:'eanor',def:'outward behavior or manner'},
+  {w:'civilian',     cap:false,tricky:'ian',  def:'a person not in the military'},
+  {w:'conspicuous',  cap:false,tricky:'spic', def:'standing out; easily noticed'},
+  {w:'devastated',   cap:false,tricky:'vas',  def:'completely destroyed or overwhelmed'},
+  {w:'compel',       cap:false,tricky:'pel',  def:'to force someone to do something'},
+  {w:'diminished',   cap:false,tricky:'min',  def:'made smaller or less important'},
+  {w:'embodied',     cap:false,tricky:'bod',  def:'gave a body to; represented in form'},
+  {w:'conceit',      cap:false,tricky:'eit',  def:'excessive pride in oneself'},
+  {w:'derived',      cap:false,tricky:'ived', def:'obtained from a source'},
+  {w:'cooperation',  cap:false,tricky:'oper', def:'working together toward a goal'},
+  {w:'contributed',  cap:false,tricky:'uted', def:'gave something to help a cause'},
+  {w:'conveyed',     cap:false,tricky:'veyed',def:'communicated or carried'},
+  {w:'contrive',     cap:false,tricky:'ive',  def:'to create by deliberate effort or cleverness'},
+  {w:'conceivable',  cap:false,tricky:'ceiv', def:'capable of being imagined or believed'},
+  {w:'counterattack',cap:false,tricky:'tt',   def:'an attack made in response to one'},
+  {w:'Colossians',   cap:true, tricky:'ss',   def:'a book of the Bible; people of Colossae'},
+];
+
+const MISSP={
+  chlorine:['clorine','chlorene','chiorine','chlorien'],
+  Exodus:['Exodis','Exadus','Exoudus','exodus'],
+  expanse:['expence','expants','expans','expansse'],
+  copper:['coper','copur','coppar','cupper'],
+  demeanor:['demenor','demeaner','deminor','demeanur'],
+  civilian:['civillian','civilan','civilion','sivilian'],
+  conspicuous:['conspicous','conspicuos','conspicious','conspiquous'],
+  devastated:['devestated','devistated','devasted','devastaited'],
+  compel:['compell','compele','compul','campel'],
+  diminished:['deminished','diminised','diminushed','diminshed'],
+  embodied:['imbodied','embodyed','emobdied','emboded'],
+  conceit:['conciet','conseit','conceet','conceite'],
+  derived:['derved','derivd','derrived','dirrived'],
+  cooperation:['coperation','cooperashun','coopertation','coaperation'],
+  contributed:['contibuted','contrebuted','contribued','contribyuted'],
+  conveyed:['conveyd','convayed','convayd','conveid'],
+  contrive:['contrieve','contryve','contrve','contirve'],
+  conceivable:['concievable','conceivible','conceavable','conceiveable'],
+  counterattack:['counteratack','counterattac','conterattack','counterattak'],
+  Colossians:['Collosians','Colossans','Colosians','colossians'],
+};
+
+const PRAISE=['SLAY!','No cap, fire!','Main character energy!','It\'s giving genius!',
+  'Absolutely iconic!','Period.','So valid!','Legend behavior!','Understood the assignment!',
+  'Big brain move!','That was bussin!','You ate that up!'];
+const ENCOURAGE=['Almost there, bestie!','We go again!','Bounce back era!',
+  'Next one is yours!','Growth mindset!','Keep that energy!','Learning moment!','You got this fr!'];
+
+const RANKS=[
+  {n:'Apprentice Scribe',i:'&#x1F4DC;',t:0},
+  {n:'Spell Seeker',i:'&#x2728;',t:100},
+  {n:'Word Wizard',i:'&#x1FA84;',t:300},
+  {n:'Arcane Scholar',i:'&#x1F4DA;',t:600},
+  {n:'Grand Enchanter',i:'&#x1F451;',t:1000},
+  {n:'Spell Master',i:'&#x1F31F;',t:1500},
+];
+
+const MODES=[
+  {id:'sprint',  nm:'Spell Sprint',  ic:'&#x26A1;', ds:'Type the full word'},
+  {id:'fix',     nm:'Fix the Word',  ic:'&#x1F527;', ds:'Correct the misspelling'},
+  {id:'missing', nm:'Missing Letters',ic:'&#x1F520;', ds:'Fill in the blanks'},
+  {id:'scramble',nm:'Scramble Strike',ic:'&#x1F300;', ds:'Unscramble the letters'},
+  {id:'capital', nm:'Capital Check',  ic:'&#x1F3AF;', ds:'Pick correct spelling'},
+];
+
+/* ===== STATE ===== */
+const SK='spellquest_v1';
+let S={score:0,streak:0,bestStreak:0,hearts:3,mode:'',qi:0,qt:0,
+  queue:[],cur:null,ws:{},best:0,xp:0,sc:0,sw:0,sess:[]};
+
+function save(){
+  try{localStorage.setItem(SK,JSON.stringify({ws:S.ws,best:S.best,xp:S.xp}))}catch(e){}
+}
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(SK));
+    if(d){S.ws=d.ws||{};S.best=d.best||0;S.xp=d.xp||0}}catch(e){}
+  WORDS.forEach(w=>{if(!S.ws[w.w])S.ws[w.w]={a:0,c:0,m:false}});
+}
+
+/* ===== UTIL ===== */
+const $=id=>document.getElementById(id);
+function shuf(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=0|Math.random()*(i+1);[b[i],b[j]]=[b[j],b[i]]}return b}
+function pick(a){return a[0|Math.random()*a.length]}
+function showScr(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+  $('hud').style.display=id==='gameScreen'?'block':'none';
+}
+
+function fb(ok,word){
+  const el=$('feedback');
+  const msg=ok?pick(PRAISE):pick(ENCOURAGE);
+  el.className='feedback '+(ok?'ok':'err');
+  const sub=ok?'':`<div class="fb-sub">${escH(word)}</div>`;
+  el.textContent='';
+  el.appendChild(document.createTextNode(msg));
+  if(!ok){const d=document.createElement('div');d.className='fb-sub';d.textContent=word;el.appendChild(d)}
+  el.classList.remove('hidden');
+  if(ok)spawnStars();
+  setTimeout(()=>el.classList.add('hidden'),ok?1100:1600);
+}
+function escH(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function spawnStars(){
+  for(let i=0;i<5;i++){
+    const s=document.createElement('div');s.className='star-particle';
+    s.textContent=pick(['⭐','✨','🌟','💫']);
+    s.style.left=(30+Math.random()*40)+'%';s.style.top=(30+Math.random()*30)+'%';
+    document.body.appendChild(s);setTimeout(()=>s.remove(),800);
+  }
+}
+
+function updHUD(){
+  $('hScore').textContent=S.score;
+  const se=$('hStreak');
+  if(S.streak>=3){se.textContent=S.streak+'x 🔥';se.className='hud-streak fire'}
+  else if(S.streak>0){se.textContent=S.streak+'x';se.className='hud-streak'}
+  else{se.textContent='';se.className='hud-streak'}
+  $('hRound').textContent=(S.qi+1)+'/'+S.qt;
+  let h='';for(let i=0;i<3;i++)h+=i<S.hearts?'❤️':'🖤';
+  $('hHearts').textContent='';
+  for(let i=0;i<3;i++){const sp=document.createTextNode(i<S.hearts?'❤️':'🖤');$('hHearts').appendChild(sp)}
+  $('hProg').style.width=(S.qt>0?(S.qi/S.qt)*100:0)+'%';
+}
+
+function getRank(){let r=RANKS[0];for(const x of RANKS)if(S.xp>=x.t)r=x;return r}
+function getNext(){for(const r of RANKS)if(S.xp<r.t)return r;return null}
+function mastCt(){return Object.values(S.ws).filter(x=>x.m).length}
+
+/* ===== INIT ===== */
+function init(){load();buildMenu()}
+function buildMenu(){
+  $('stBest').textContent=S.best;$('stMast').textContent=mastCt();
+  const g=$('modeGrid');g.textContent='';
+  MODES.forEach(m=>{
+    const c=document.createElement('div');c.className='mode-card'+(S.mode===m.id?' selected':'');
+    const ic=document.createElement('div');ic.className='mode-icon';ic.textContent={sprint:'⚡',fix:'🔧',missing:'🔤',scramble:'🌀',capital:'🎯'}[m.id];
+    const nm=document.createElement('div');nm.className='mode-name';nm.textContent=m.nm;
+    const ds=document.createElement('div');ds.className='mode-desc';ds.textContent=m.ds;
+    c.appendChild(ic);c.appendChild(nm);c.appendChild(ds);
+    c.onclick=()=>{g.querySelectorAll('.mode-card').forEach(x=>x.classList.remove('selected'));c.classList.add('selected');S.mode=m.id};
+    g.appendChild(c);
+  });
+}
+
+/* ===== BUILD QUEUES ===== */
+function buildQ(){
+  let pool=[...WORDS];
+  pool.forEach(w=>{const s=S.ws[w.w];if(s&&s.a>0){const acc=s.c/s.a;
+    if(acc<.5)pool.push(w,w,w);else if(acc<.75)pool.push(w,w);else if(acc<.9)pool.push(w)}});
+  return shuf(pool).slice(0,12);
+}
+function buildBossQ(){
+  let weak=WORDS.filter(w=>{const s=S.ws[w.w];return !s.m&&(s.a<3||(s.c/s.a)<.8)});
+  if(weak.length<5)weak=[...WORDS];
+  const ex=[];weak.forEach(w=>{const s=S.ws[w.w];if(s&&s.a>0&&(s.c/s.a)<.5)ex.push(w)});
+  return shuf([...weak,...ex]).slice(0,15);
+}
+
+/* ===== START ===== */
+function startAdventure(){
+  if(!S.mode)S.mode='sprint';
+  S.score=0;S.streak=0;S.bestStreak=0;S.hearts=3;S.sc=0;S.sw=0;S.sess=[];S.qi=0;
+  S.queue=buildQ();S.qt=S.queue.length;
+  showScr('gameScreen');updHUD();nextQ();
+}
+function startBoss(){
+  S.mode='boss';S.score=0;S.streak=0;S.bestStreak=0;S.hearts=3;S.sc=0;S.sw=0;S.sess=[];S.qi=0;
+  S.queue=buildBossQ();S.qt=S.queue.length;
+  showScr('gameScreen');updHUD();nextQ();
+}
+
+/* ===== QUESTION DISPATCH ===== */
+function nextQ(){
+  if(S.qi>=S.queue.length||S.hearts<=0){endGame();return}
+  S.cur=S.queue[S.qi];updHUD();
+  const m=S.mode==='boss'?pick(['sprint','fix','missing','scramble','capital']):S.mode;
+  renderQ(m);
+}
+
+function renderQ(m){
+  const g=$('gameScreen');g.textContent='';
+  switch(m){
+    case'sprint':rSprint(g);break;case'fix':rFix(g);break;
+    case'missing':rMissing(g);break;case'scramble':rScramble(g);break;
+    case'capital':rCapital(g);break;default:rSprint(g);
+  }
+}
+
+/* ===== SPRINT ===== */
+function rSprint(g){
+  const w=S.cur;
+  const lbl=document.createElement('div');lbl.className='round-label';
+  lbl.textContent=S.mode==='boss'?'🔥 BOSS BATTLE':'⚡ SPELL SPRINT';
+  const pa=document.createElement('div');pa.className='prompt-area';
+  const h=document.createElement('div');h.className='prompt-hint';h.textContent='Spell this word:';
+  const d=document.createElement('div');d.className='prompt-def';d.textContent='"'+w.def+'"';
+  pa.appendChild(h);pa.appendChild(d);
+  if(w.cap){const c=document.createElement('div');c.style.cssText='font-size:.75rem;color:var(--gold)';c.textContent='⚠ Watch your capitals!';pa.appendChild(c)}
+  const ia=document.createElement('div');ia.className='input-area';
+  const inp=document.createElement('input');inp.type='text';inp.className='spell-input';inp.id='sInp';
+  inp.autocomplete='off';inp.autocapitalize='off';inp.spellcheck=false;inp.placeholder='Type the word...';
+  const btn=document.createElement('button');btn.className='submit-btn';btn.textContent='Cast Spell ✨';
+  btn.onclick=()=>chkTyped(inp,w.w);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')chkTyped(inp,w.w)});
+  ia.appendChild(inp);ia.appendChild(btn);
+  g.appendChild(lbl);g.appendChild(pa);g.appendChild(ia);
+  inp.focus();
+}
+
+/* ===== FIX ===== */
+function rFix(g){
+  const w=S.cur;const ml=MISSP[w.w]||[w.w.slice(0,-1)+'x'];const mis=pick(ml);
+  const lbl=document.createElement('div');lbl.className='round-label';
+  lbl.textContent=S.mode==='boss'?'🔥 BOSS BATTLE':'🔧 FIX THE WORD';
+  const pa=document.createElement('div');pa.className='prompt-area';
+  const h=document.createElement('div');h.className='prompt-hint';h.textContent='This spelling is wrong. Fix it!';
+  const pw=document.createElement('div');pw.className='prompt-word mis';pw.textContent=mis;
+  const d=document.createElement('div');d.className='prompt-def';d.textContent='"'+w.def+'"';
+  pa.appendChild(h);pa.appendChild(pw);pa.appendChild(d);
+  const ia=document.createElement('div');ia.className='input-area';
+  const inp=document.createElement('input');inp.type='text';inp.className='spell-input';inp.id='sInp';
+  inp.autocomplete='off';inp.autocapitalize='off';inp.spellcheck=false;inp.value=mis;
+  const btn=document.createElement('button');btn.className='submit-btn';btn.textContent='Fix It 🔧';
+  btn.onclick=()=>chkTyped(inp,w.w);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')chkTyped(inp,w.w)});
+  ia.appendChild(inp);ia.appendChild(btn);
+  g.appendChild(lbl);g.appendChild(pa);g.appendChild(ia);
+  inp.focus();inp.select();
+}
+
+/* ===== MISSING ===== */
+function rMissing(g){
+  const w=S.cur;const word=w.w;
+  const indices=[];for(let i=0;i<word.length;i++)indices.push(i);
+  const toRm=Math.max(2,Math.floor(word.length*.38));
+  const blanked=new Set(shuf(indices).slice(0,toRm));
+
+  const lbl=document.createElement('div');lbl.className='round-label';
+  lbl.textContent=S.mode==='boss'?'🔥 BOSS BATTLE':'🔤 MISSING LETTERS';
+  const pa=document.createElement('div');pa.className='prompt-area';
+  const h=document.createElement('div');h.className='prompt-hint';h.textContent='Fill in the missing letters:';
+  const d=document.createElement('div');d.className='prompt-def';d.textContent='"'+w.def+'"';
+  const lb=document.createElement('div');lb.className='letter-blanks';lb.id='lBlanks';
+  for(let i=0;i<word.length;i++){
+    const b=document.createElement('div');b.className='letter-blank';
+    b.dataset.idx=i;b.dataset.ch=word[i];
+    if(!blanked.has(i)){b.classList.add('revealed');b.textContent=word[i]}
+    lb.appendChild(b);
+  }
+  pa.appendChild(h);pa.appendChild(d);pa.appendChild(lb);
+
+  const ia=document.createElement('div');ia.className='input-area';
+  const inp=document.createElement('input');inp.type='text';inp.className='spell-input';inp.id='sInp';
+  inp.autocomplete='off';inp.autocapitalize='off';inp.spellcheck=false;inp.placeholder='Type the full word...';
+  inp.addEventListener('input',()=>{
+    const v=inp.value;const all=lb.children;
+    for(let i=0;i<all.length;i++){
+      if(blanked.has(i)){
+        all[i].textContent=v[i]||'';
+        all[i].classList.toggle('filled',!!v[i]);
+      }
+    }
+  });
+  const btn=document.createElement('button');btn.className='submit-btn';btn.textContent='Complete ✨';
+  btn.onclick=()=>{
+    // highlight blanks
+    const v=inp.value.trim();
+    const all=lb.children;
+    for(let i=0;i<all.length;i++){
+      if(blanked.has(i)){
+        if(v[i]===word[i])all[i].classList.add('cok');
+        else{all[i].classList.add('cerr');all[i].textContent=word[i]}
+      }
+    }
+    chkTyped(inp,w.w);
+  };
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')btn.click()});
+  ia.appendChild(inp);ia.appendChild(btn);
+  g.appendChild(lbl);g.appendChild(pa);g.appendChild(ia);
+  inp.focus();
+}
+
+/* ===== SCRAMBLE ===== */
+function rScramble(g){
+  const w=S.cur;let scr;let att=0;
+  do{scr=shuf(w.w.split('')).join('');att++}while(scr===w.w&&att<20);
+  const lbl=document.createElement('div');lbl.className='round-label';
+  lbl.textContent=S.mode==='boss'?'🔥 BOSS BATTLE':'🌀 SCRAMBLE STRIKE';
+  const pa=document.createElement('div');pa.className='prompt-area';
+  const h=document.createElement('div');h.className='prompt-hint';h.textContent='Unscramble this word:';
+  const pw=document.createElement('div');pw.className='prompt-word';pw.style.cssText='letter-spacing:4px;color:var(--teal)';pw.textContent=scr;
+  const d=document.createElement('div');d.className='prompt-def';d.textContent='"'+w.def+'"';
+  pa.appendChild(h);pa.appendChild(pw);pa.appendChild(d);
+  if(w.cap){const c=document.createElement('div');c.style.cssText='font-size:.75rem;color:var(--gold)';c.textContent='⚠ Watch your capitals!';pa.appendChild(c)}
+  const ia=document.createElement('div');ia.className='input-area';
+  const inp=document.createElement('input');inp.type='text';inp.className='spell-input';inp.id='sInp';
+  inp.autocomplete='off';inp.autocapitalize='off';inp.spellcheck=false;inp.placeholder='Unscramble it...';
+  const btn=document.createElement('button');btn.className='submit-btn';btn.textContent='Unscramble 🌀';
+  btn.onclick=()=>chkTyped(inp,w.w);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')chkTyped(inp,w.w)});
+  ia.appendChild(inp);ia.appendChild(btn);
+  g.appendChild(lbl);g.appendChild(pa);g.appendChild(ia);
+  inp.focus();
+}
+
+/* ===== CAPITAL CHECK ===== */
+function rCapital(g){
+  const w=S.cur;const word=w.w;
+  const opts=[word];
+  if(w.cap){
+    opts.push(word.toLowerCase());
+    opts.push(word.toUpperCase());
+    if(word.length>1)opts.push(word[0].toLowerCase()+word.slice(1));
+  }else{
+    opts.push(word[0].toUpperCase()+word.slice(1));
+    opts.push(word.toUpperCase());
+    opts.push(word.split('').map((c,i)=>i===Math.floor(word.length/2)?c.toUpperCase():c).join(''));
+  }
+  const so=shuf(opts.slice(0,4));
+
+  const lbl=document.createElement('div');lbl.className='round-label';
+  lbl.textContent=S.mode==='boss'?'🔥 BOSS BATTLE':'🎯 CAPITAL CHECK';
+  const pa=document.createElement('div');pa.className='prompt-area';
+  const h=document.createElement('div');h.className='prompt-hint';h.textContent='Pick the correctly spelled version:';
+  const d=document.createElement('div');d.className='prompt-def';d.textContent='"'+w.def+'"';
+  pa.appendChild(h);pa.appendChild(d);
+
+  const cg=document.createElement('div');cg.className='choices-grid';cg.id='cGrid';
+  so.forEach(o=>{
+    const b=document.createElement('button');b.className='choice-btn';b.textContent=o;
+    b.onclick=()=>{
+      cg.querySelectorAll('.choice-btn').forEach(x=>{x.disabled=true;x.style.pointerEvents='none';
+        if(x.textContent===word)x.classList.add('cok')});
+      if(o!==word)b.classList.add('cerr');
+      processA(o===word,word);
+    };
+    cg.appendChild(b);
+  });
+
+  g.appendChild(lbl);g.appendChild(pa);g.appendChild(cg);
+}
+
+/* ===== ANSWER PROCESSING ===== */
+let busy=false;
+function chkTyped(inp,correct){
+  if(busy)return;
+  const ans=inp.value.trim();
+  const ok=ans===correct;
+  if(ok)inp.classList.add('ok');else inp.classList.add('err');
+  inp.disabled=true;
+  processA(ok,correct);
+}
+
+function processA(ok,word){
+  if(busy)return;busy=true;
+  const ws=S.ws[word];ws.a++;
+  if(ok){
+    ws.c++;S.sc++;S.streak++;if(S.streak>S.bestStreak)S.bestStreak=S.streak;
+    let pts=10;if(S.streak>=5)pts+=10;else if(S.streak>=3)pts+=5;
+    if(S.mode==='boss')pts=Math.round(pts*1.5);
+    S.score+=pts;S.xp+=pts;
+    if(ws.a>=3&&(ws.c/ws.a)>=.9)ws.m=true;
+    fb(true);S.sess.push({w:word,ok:true});
+  }else{
+    S.sw++;S.streak=0;S.hearts--;ws.m=false;
+    fb(false,word);S.sess.push({w:word,ok:false});
+    // re-insert for review
+    const ins=Math.min(S.qi+2+Math.floor(Math.random()*3),S.queue.length);
+    S.queue.splice(ins,0,S.cur);S.qt=S.queue.length;
+  }
+  save();updHUD();
+
+  if(!ok){
+    setTimeout(()=>showCorr(word,()=>{busy=false;S.qi++;nextQ()}),1600);
+  }else{
+    setTimeout(()=>{busy=false;S.qi++;nextQ()},1100);
+  }
+}
+
+function showCorr(word,cb){
+  const g=$('gameScreen');g.textContent='';
+  const card=document.createElement('div');card.className='correction-card';
+  const lab=document.createElement('div');lab.style.cssText='font-size:.78rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px';
+  lab.textContent='The correct spelling is:';
+  const cw=document.createElement('div');cw.className='correction-word';cw.textContent=word;
+  const wd=WORDS.find(x=>x.w===word);
+  const df=document.createElement('div');df.style.cssText='font-size:.82rem;color:var(--dim);margin:6px 0';
+  df.textContent=wd?wd.def:'';
+  const tr=document.createElement('div');tr.className='tricky-highlight';
+  tr.textContent='Tricky part: '+(wd?wd.tricky:'');
+  const btn=document.createElement('button');btn.className='correction-btn';btn.textContent='Got it! 💪';
+  btn.onclick=cb;
+  card.appendChild(lab);card.appendChild(cw);card.appendChild(df);card.appendChild(tr);card.appendChild(btn);
+  g.appendChild(card);
+  setTimeout(()=>{if(card.isConnected)cb()},5000);
+}
+
+/* ===== END GAME ===== */
+function endGame(){
+  const perf=S.sw===0&&S.sc>0;
+  const acc=(S.sc+S.sw)>0?Math.round(S.sc/(S.sc+S.sw)*100):0;
+  if(S.score>S.best)S.best=S.score;save();
+
+  const rank=getRank();const nr=getNext();
+  const rPct=nr?Math.min(100,(S.xp-rank.t)/(nr.t-rank.t)*100):100;
+
+  // dedupe session words
+  const seen=new Set();const uw=[];
+  S.sess.forEach(s=>{if(!seen.has(s.w)){seen.add(s.w);
+    const last=S.sess.filter(x=>x.w===s.w);uw.push({w:s.w,ok:last[last.length-1].ok})}});
+
+  const ss=$('sumScreen');ss.textContent='';
+
+  // rank
+  const rd=document.createElement('div');rd.className='rank-display';
+  const ri=document.createElement('div');ri.className='rank-icon';ri.textContent={
+    '&#x1F4DC;':'📜','&#x2728;':'✨','&#x1FA84;':'🪄','&#x1F4DA;':'📚','&#x1F451;':'👑','&#x1F31F;':'🌟'
+  }[rank.i]||'📜';
+  const rn=document.createElement('div');rn.className='rank-name';rn.textContent=rank.n;
+  rd.appendChild(ri);rd.appendChild(rn);
+  if(nr){
+    const rb=document.createElement('div');rb.className='rank-bar';
+    const rf=document.createElement('div');rf.className='rank-bar-fill';rf.style.width=rPct+'%';
+    rb.appendChild(rf);rd.appendChild(rb);
+    const rx=document.createElement('div');rx.style.cssText='font-size:.7rem;color:var(--dim);margin-top:4px';
+    rx.textContent=S.xp+'/'+nr.t+' XP to '+nr.n;rd.appendChild(rx);
+  }
+  ss.appendChild(rd);
+
+  const st=document.createElement('div');st.className='sum-title'+(perf?' perfect':'');
+  st.textContent=perf?'PERFECT SCORE!':S.hearts>0?'Quest Complete!':'Game Over';
+  ss.appendChild(st);
+  if(perf){const em=document.createElement('div');em.style.cssText='font-size:2rem;animation:float 2s ease infinite';em.textContent='🌟👑🌟';ss.appendChild(em)}
+
+  const sg=document.createElement('div');sg.className='sum-stats';
+  [{v:S.score,l:'Score'},{v:acc+'%',l:'Accuracy'},{v:S.bestStreak+'x',l:'Best Streak'},{v:mastCt()+'/20',l:'Mastered'}].forEach(x=>{
+    const d=document.createElement('div');d.className='sum-stat';
+    const v=document.createElement('div');v.className='val';v.textContent=x.v;
+    const lb=document.createElement('div');lb.className='lbl';lb.textContent=x.l;
+    d.appendChild(v);d.appendChild(lb);sg.appendChild(d);
+  });
+  ss.appendChild(sg);
+
+  const wr=document.createElement('div');wr.className='word-results';
+  uw.forEach(u=>{
+    const r=document.createElement('div');r.className='word-result '+(u.ok?'wok':'werr');
+    const wn=document.createElement('span');wn.style.fontWeight='600';wn.textContent=u.w;
+    const ws=document.createElement('span');ws.style.fontSize='.75rem';ws.textContent=u.ok?'✅':'❌ Review';
+    r.appendChild(wn);r.appendChild(ws);wr.appendChild(r);
+  });
+  ss.appendChild(wr);
+
+  const sa=document.createElement('div');sa.className='sum-actions';
+  const b1=document.createElement('button');b1.className='sum-btn primary';b1.textContent='Play Again ⚡';b1.onclick=()=>{showScr('startScreen');buildMenu();startAdventure()};
+  sa.appendChild(b1);
+  if(S.sw>0){
+    const b2=document.createElement('button');b2.className='sum-btn secondary';b2.textContent='Review Missed 📖';
+    b2.onclick=()=>{
+      const missed=S.sess.filter(x=>!x.ok).map(x=>WORDS.find(y=>y.w===x.w)).filter(Boolean);
+      const uniq=[...new Map(missed.map(m=>[m.w,m])).values()];
+      if(!uniq.length)return;
+      S.score=0;S.streak=0;S.bestStreak=0;S.hearts=3;S.sc=0;S.sw=0;S.sess=[];S.qi=0;S.mode='sprint';
+      S.queue=shuf([...uniq,...uniq]);S.qt=S.queue.length;
+      showScr('gameScreen');updHUD();nextQ();
+    };
+    sa.appendChild(b2);
+  }
+  const b3=document.createElement('button');b3.className='sum-btn secondary';b3.textContent='Menu 🏠';b3.onclick=()=>{showScr('startScreen');buildMenu()};
+  sa.appendChild(b3);
+  ss.appendChild(sa);
+
+  showScr('sumScreen');
+}
+
+function exitGame(){
+  if(confirm('Leave quest? Round progress will be lost.')){showScr('startScreen');buildMenu()}
+}
+
+init();
+</script>
+</body>
+</html>
