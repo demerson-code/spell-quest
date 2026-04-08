@@ -162,6 +162,17 @@ input{font-family:inherit;outline:none;-webkit-tap-highlight-color:transparent}
 }
 .mic-status{font-size:.75rem;color:var(--pink);margin-top:4px;min-height:1em}
 
+.mic-row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.action-btn{
+  background:var(--card);border:2px solid rgba(124,58,237,.4);color:var(--text);
+  font-size:.85rem;font-weight:700;padding:10px 16px;border-radius:50px;
+  cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px;
+}
+.action-btn:hover{border-color:var(--accent2);background:rgba(124,58,237,.15)}
+.action-btn:active{transform:scale(.95)}
+.action-btn.warn{border-color:rgba(251,191,36,.5);color:var(--gold)}
+.action-btn.warn:hover{background:rgba(251,191,36,.1)}
+
 .flash-word{
   font-size:clamp(1.8rem,6vw,2.8rem);font-weight:800;letter-spacing:2px;
   color:var(--gold);opacity:1;transition:opacity .4s ease;
@@ -666,12 +677,16 @@ function rSprint(g){
     slots.appendChild(sl);
   }
 
-  // Mic button (Spell Aloud)
-  const micWrap=document.createElement('div');micWrap.style.cssText='display:none;flex-direction:column;align-items:center;gap:4px;width:100%';
+  // Mic button (Spell Aloud) + Try Again + Backspace
+  const micWrap=document.createElement('div');micWrap.style.cssText='display:none;flex-direction:column;align-items:center;gap:6px;width:100%';
+  const micRow=document.createElement('div');micRow.className='mic-row';
   const micBtn=document.createElement('button');micBtn.className='mic-btn';
   micBtn.textContent='🎤 Spell Aloud';
-  const micStatus=document.createElement('div');micStatus.className='mic-status';micStatus.textContent='Tap to speak each letter';
-  micWrap.appendChild(micBtn);micWrap.appendChild(micStatus);
+  const backBtn=document.createElement('button');backBtn.className='action-btn';backBtn.textContent='⌫ Backspace';backBtn.title='Remove last letter';
+  const tryBtn=document.createElement('button');tryBtn.className='action-btn warn';tryBtn.textContent='↺ Try Again';tryBtn.title='Clear and start over';
+  micRow.appendChild(micBtn);micRow.appendChild(backBtn);micRow.appendChild(tryBtn);
+  const micStatus=document.createElement('div');micStatus.className='mic-status';micStatus.textContent='Tap mic to speak each letter';
+  micWrap.appendChild(micRow);micWrap.appendChild(micStatus);
 
   const ia=document.createElement('div');ia.className='input-area';ia.style.display='none';
   const inp=document.createElement('input');inp.type='text';inp.className='spell-input';inp.id='sInp';
@@ -718,6 +733,26 @@ function rSprint(g){
   btn.onclick=doCheck;
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')doCheck()});
   ia.appendChild(inp);ia.appendChild(btn);
+
+  // Backspace: remove last letter from input + slot
+  backBtn.onclick=()=>{
+    inp.value=inp.value.slice(0,-1);
+    inp.dispatchEvent(new Event('input'));
+    inp.focus();
+  };
+  // Try Again: clear input and slots, restart mic if it was on
+  tryBtn.onclick=()=>{
+    const wasListening=listening;
+    if(wasListening){stopRecog();listening=false;micBtn.classList.remove('listening');micBtn.textContent='🎤 Spell Aloud'}
+    inp.value='';
+    inp.dispatchEvent(new Event('input'));
+    inp.classList.remove('ok','err');
+    Array.from(slots.children).forEach(s=>{s.classList.remove('correct','wrong','filled');s.textContent=''});
+    if(slots.children[0])slots.children[0].classList.add('active');
+    micStatus.textContent='Cleared! Try again.';
+    if(wasListening)setTimeout(()=>micBtn.click(),200);
+    else inp.focus();
+  };
 
   // Mic button click handler - toggle listening
   let listening=false;
