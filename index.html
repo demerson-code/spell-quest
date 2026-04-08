@@ -255,10 +255,10 @@ input{font-family:inherit;outline:none;-webkit-tap-highlight-color:transparent}
   <div class="title-icon">&#x1F4D6;</div>
   <div class="game-title">Spell Quest</div>
   <div class="game-subtitle">The Enchanted Library</div>
-  <div class="word-count-badge" id="wordBadge">20 words loaded</div>
+  <div class="word-count-badge" id="wordBadge">19 words loaded</div>
   <div class="stats-row" id="statsRow">
     <div class="stat-chip">Best <b id="stBest">0</b></div>
-    <div class="stat-chip">Mastered <b id="stMast">0</b>/20</div>
+    <div class="stat-chip">Mastered <b id="stMast">0</b>/19</div>
   </div>
   <div class="mode-grid" id="modeGrid"></div>
   <button class="start-btn" id="startBtn" onclick="startAdventure()">Begin Quest &#x2728;</button>
@@ -287,49 +287,47 @@ input{font-family:inherit;outline:none;-webkit-tap-highlight-color:transparent}
 <script>
 /* ===== WORD DATA ===== */
 const WORDS=[
-  {w:'chlorine',     cap:false,tricky:'lor',  def:'a chemical element used to purify water'},
-  {w:'Exodus',       cap:true, tricky:'Ex',   def:'a mass departure; a book of the Bible'},
-  {w:'expanse',      cap:false,tricky:'anse', def:'a wide, open area or stretch'},
-  {w:'copper',       cap:false,tricky:'pp',   def:'a reddish-brown metal'},
-  {w:'demeanor',     cap:false,tricky:'eanor',def:'outward behavior or manner'},
-  {w:'civilian',     cap:false,tricky:'ian',  def:'a person not in the military'},
-  {w:'conspicuous',  cap:false,tricky:'spic', def:'standing out; easily noticed'},
-  {w:'devastated',   cap:false,tricky:'vas',  def:'completely destroyed or overwhelmed'},
-  {w:'compel',       cap:false,tricky:'pel',  def:'to force someone to do something'},
-  {w:'diminished',   cap:false,tricky:'min',  def:'made smaller or less important'},
-  {w:'embodied',     cap:false,tricky:'bod',  def:'gave a body to; represented in form'},
-  {w:'conceit',      cap:false,tricky:'eit',  def:'excessive pride in oneself'},
-  {w:'derived',      cap:false,tricky:'ived', def:'obtained from a source'},
-  {w:'cooperation',  cap:false,tricky:'oper', def:'working together toward a goal'},
-  {w:'contributed',  cap:false,tricky:'uted', def:'gave something to help a cause'},
-  {w:'conveyed',     cap:false,tricky:'veyed',def:'communicated or carried'},
-  {w:'contrive',     cap:false,tricky:'ive',  def:'to create by deliberate effort or cleverness'},
-  {w:'conceivable',  cap:false,tricky:'ceiv', def:'capable of being imagined or believed'},
-  {w:'counterattack',cap:false,tricky:'tt',   def:'an attack made in response to one'},
-  {w:'Colossians',   cap:true, tricky:'ss',   def:'a book of the Bible; people of Colossae'},
+  {w:'castes',        cap:false,tricky:'stes'},
+  {w:'aristocrats',   cap:false,tricky:'ocrats'},
+  {w:'serfs',         cap:false,tricky:'erfs'},
+  {w:'Bastille',      cap:true, tricky:'ill'},
+  {w:'bourgeois',     cap:false,tricky:'ourgeo'},
+  {w:'edict',         cap:false,tricky:'dict'},
+  {w:'financial',     cap:false,tricky:'cial'},
+  {w:'legislature',   cap:false,tricky:'islat'},
+  {w:'pathos',        cap:false,tricky:'thos'},
+  {w:'apathy',        cap:false,tricky:'athy'},
+  {w:'sympathy',      cap:false,tricky:'ympa'},
+  {w:'pathology',     cap:false,tricky:'tholo'},
+  {w:'pathetic',      cap:false,tricky:'thet'},
+  {w:'dinosaur',      cap:false,tricky:'saur'},
+  {w:'tyrannosaurus', cap:false,tricky:'ranno'},
+  {w:'automobile',    cap:false,tricky:'mobile'},
+  {w:'revolution',    cap:false,tricky:'volut'},
+  {w:'parameters',    cap:false,tricky:'ramet'},
+  {w:'encyclopedia',  cap:false,tricky:'cyclo'},
 ];
 
 const MISSP={
-  chlorine:['clorine','chlorene','chiorine','chlorien'],
-  Exodus:['Exodis','Exadus','Exoudus','exodus'],
-  expanse:['expence','expants','expans','expansse'],
-  copper:['coper','copur','coppar','cupper'],
-  demeanor:['demenor','demeaner','deminor','demeanur'],
-  civilian:['civillian','civilan','civilion','sivilian'],
-  conspicuous:['conspicous','conspicuos','conspicious','conspiquous'],
-  devastated:['devestated','devistated','devasted','devastaited'],
-  compel:['compell','compele','compul','campel'],
-  diminished:['deminished','diminised','diminushed','diminshed'],
-  embodied:['imbodied','embodyed','emobdied','emboded'],
-  conceit:['conciet','conseit','conceet','conceite'],
-  derived:['derved','derivd','derrived','dirrived'],
-  cooperation:['coperation','cooperashun','coopertation','coaperation'],
-  contributed:['contibuted','contrebuted','contribued','contribyuted'],
-  conveyed:['conveyd','convayed','convayd','conveid'],
-  contrive:['contrieve','contryve','contrve','contirve'],
-  conceivable:['concievable','conceivible','conceavable','conceiveable'],
-  counterattack:['counteratack','counterattac','conterattack','counterattak'],
-  Colossians:['Collosians','Colossans','Colosians','colossians'],
+  castes:['castses','casts','castez','kastes'],
+  aristocrats:['aristicrats','aristrocrats','aristocratz','aristocras'],
+  serfs:['surfs','serffs','serps','cerfs'],
+  Bastille:['Bastile','Bastillee','Basstille','bastille'],
+  bourgeois:['bourgoise','borgeois','bourgois','bourgeios'],
+  edict:['edicct','edickt','edicte','eddict'],
+  financial:['finantial','financal','finacial','finnancial'],
+  legislature:['legislatur','legaslature','legislachure','legisleture'],
+  pathos:['pathose','pathoss','pathas','paithos'],
+  apathy:['apothy','appathy','apethy','apathey'],
+  sympathy:['simpathy','sympathey','sympthy','sympithy'],
+  pathology:['pathologie','patholgy','pathalogy','pathollogy'],
+  pathetic:['pathectic','pathethic','patetic','pathitic'],
+  dinosaur:['dinasaur','dinosour','dinasour','dinausor'],
+  tyrannosaurus:['tyranosaurus','tyrannosaurous','tyrannasaurus','tyrranosaurus'],
+  automobile:['autombile','automoblie','atomobile','automobil'],
+  revolution:['revalution','revolusion','revoluton','revolation'],
+  parameters:['parametres','paremeters','parameaters','parametters'],
+  encyclopedia:['encyclapedia','encylopedia','encyclopedea','encyclopeida'],
 };
 
 const PRAISE=['SLAY!','No cap, fire!','Main character energy!','It\'s giving genius!',
@@ -768,7 +766,7 @@ function endGame(){
   if(perf){const em=document.createElement('div');em.style.cssText='font-size:2rem;animation:float 2s ease infinite';em.textContent='🌟👑🌟';ss.appendChild(em)}
 
   const sg=document.createElement('div');sg.className='sum-stats';
-  [{v:S.score,l:'Score'},{v:acc+'%',l:'Accuracy'},{v:S.bestStreak+'x',l:'Best Streak'},{v:mastCt()+'/20',l:'Mastered'}].forEach(x=>{
+  [{v:S.score,l:'Score'},{v:acc+'%',l:'Accuracy'},{v:S.bestStreak+'x',l:'Best Streak'},{v:mastCt()+'/19',l:'Mastered'}].forEach(x=>{
     const d=document.createElement('div');d.className='sum-stat';
     const v=document.createElement('div');v.className='val';v.textContent=x.v;
     const lb=document.createElement('div');lb.className='lbl';lb.textContent=x.l;
