@@ -46,16 +46,35 @@ input{font-family:inherit;outline:none;-webkit-tap-highlight-color:transparent}
 .game-subtitle{color:var(--dim);font-size:1rem;text-align:center;margin-top:-8px}
 .title-icon{font-size:3rem;text-align:center;animation:float 3s ease-in-out infinite}
 
-.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:400px;margin:8px 0}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:420px;margin:8px 0}
 .mode-card{
-  background:var(--card);border:2px solid rgba(124,58,237,.2);border-radius:16px;
-  padding:14px 10px;text-align:center;transition:all .2s;
+  background:linear-gradient(145deg,#1a1a38,#131326);
+  border:2px solid rgba(124,58,237,.35);border-radius:18px;
+  padding:16px 12px 14px;text-align:center;transition:all .2s;cursor:pointer;
+  position:relative;box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.06);
 }
-.mode-card:active{transform:scale(.96)}
-.mode-card.selected{border-color:var(--accent);box-shadow:var(--glow)}
-.mode-icon{font-size:1.6rem;margin-bottom:4px}
-.mode-name{font-size:.82rem;font-weight:700}
-.mode-desc{font-size:.68rem;color:var(--dim);margin-top:2px}
+.mode-card::after{
+  content:'';position:absolute;left:50%;bottom:6px;transform:translateX(-50%);
+  width:24px;height:3px;border-radius:2px;background:var(--accent);opacity:.5;transition:all .2s;
+}
+.mode-card:hover{
+  border-color:var(--accent2);transform:translateY(-3px);
+  box-shadow:0 8px 20px rgba(124,58,237,.35),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.mode-card:hover::after{width:40px;opacity:1}
+.mode-card:active{transform:translateY(0) scale(.97)}
+.mode-card.selected{
+  border-color:var(--gold);background:linear-gradient(145deg,rgba(251,191,36,.15),rgba(124,58,237,.15));
+  box-shadow:0 0 25px rgba(251,191,36,.35),inset 0 1px 0 rgba(255,255,255,.1);
+}
+.mode-card.selected::after{background:var(--gold);width:40px;opacity:1}
+.mode-card.selected::before{
+  content:'✓';position:absolute;top:6px;right:8px;
+  color:var(--gold);font-weight:800;font-size:.9rem;
+}
+.mode-icon{font-size:1.8rem;margin-bottom:4px;filter:drop-shadow(0 2px 4px rgba(124,58,237,.4))}
+.mode-name{font-size:.88rem;font-weight:800;color:#fff}
+.mode-desc{font-size:.7rem;color:var(--dim);margin-top:3px;margin-bottom:6px}
 
 .start-btn{
   background:linear-gradient(135deg,var(--accent),#9333ea);color:#fff;
@@ -134,6 +153,38 @@ input{font-family:inherit;outline:none;-webkit-tap-highlight-color:transparent}
 
 .flash-hint{font-size:.75rem;color:var(--dim);margin-top:4px}
 .word-length{font-size:.8rem;color:var(--dim);margin-top:2px}
+
+/* Real-time letter building display */
+@keyframes slotPop{0%{transform:scale(0);opacity:0}60%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
+@keyframes slotActive{0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,.6)}50%{box-shadow:0 0 0 4px rgba(124,58,237,0)}}
+.build-slots{
+  display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:14px 0 8px;
+  width:100%;max-width:440px;
+}
+.build-slot{
+  width:38px;height:48px;
+  background:linear-gradient(145deg,rgba(124,58,237,.08),rgba(45,212,191,.04));
+  border:2px solid rgba(124,58,237,.25);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.5rem;font-weight:800;color:var(--text);
+  transition:all .15s;position:relative;
+}
+.build-slot.active{border-color:var(--accent);animation:slotActive 1.4s ease infinite}
+.build-slot.filled{
+  border-color:var(--accent);background:linear-gradient(145deg,rgba(124,58,237,.25),rgba(124,58,237,.12));
+  animation:slotPop .25s ease;
+}
+.build-slot.correct{
+  border-color:var(--green);background:linear-gradient(145deg,rgba(34,197,94,.3),rgba(34,197,94,.12));
+  color:var(--green);
+}
+.build-slot.wrong{
+  border-color:var(--red);background:linear-gradient(145deg,rgba(239,68,68,.3),rgba(239,68,68,.12));
+  color:var(--red);
+}
+@media(max-width:480px){
+  .build-slot{width:30px;height:40px;font-size:1.2rem}
+}
 
 .letter-blanks{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:6px 0}
 .letter-blank{
@@ -512,22 +563,69 @@ function rSprint(g){
   pa.appendChild(hb);pa.appendChild(wl);
   if(w.cap)pa.appendChild(capWarn);
 
+  // Build-slots display (letter boxes that fill in real time)
+  const slots=document.createElement('div');slots.className='build-slots';slots.style.display='none';
+  for(let i=0;i<w.w.length;i++){
+    const sl=document.createElement('div');sl.className='build-slot';sl.dataset.idx=i;
+    slots.appendChild(sl);
+  }
+
   const ia=document.createElement('div');ia.className='input-area';ia.style.display='none';
   const inp=document.createElement('input');inp.type='text';inp.className='spell-input';inp.id='sInp';
-  inp.autocomplete='off';inp.autocapitalize='off';inp.spellcheck=false;inp.placeholder='Type the word...';
-  const btn=document.createElement('button');btn.className='submit-btn';btn.textContent='Cast Spell ✨';
-  btn.onclick=()=>chkTyped(inp,w.w);
-  inp.addEventListener('keydown',e=>{if(e.key==='Enter')chkTyped(inp,w.w)});
-  ia.appendChild(inp);ia.appendChild(btn);
-  g.appendChild(lbl);g.appendChild(pa);g.appendChild(ia);
+  inp.autocomplete='off';inp.autocapitalize='off';inp.spellcheck=false;inp.placeholder='Type here...';
+  inp.maxLength=w.w.length+2;
 
-  // Flash sequence: show word 1.5s → fade → reveal input + hear button
+  // Live-update slots as she types (no correctness feedback — preserve retrieval practice)
+  inp.addEventListener('input',()=>{
+    const v=inp.value;
+    const all=slots.children;
+    for(let i=0;i<all.length;i++){
+      const sl=all[i];
+      sl.classList.remove('active');
+      if(v[i]!==undefined){
+        sl.textContent=v[i];
+        sl.classList.add('filled');
+      }else{
+        sl.textContent='';
+        sl.classList.remove('filled');
+      }
+    }
+    // Highlight the next empty slot
+    const nextIdx=Math.min(v.length,all.length-1);
+    if(all[nextIdx]&&!v[nextIdx])all[nextIdx].classList.add('active');
+  });
+
+  const btn=document.createElement('button');btn.className='submit-btn';btn.textContent='Cast Spell ✨';
+  const doCheck=()=>{
+    // On submit, highlight each slot correct/wrong
+    const v=inp.value.trim();
+    const all=slots.children;
+    for(let i=0;i<all.length;i++){
+      all[i].classList.remove('active','filled');
+      if(v[i]===w.w[i]){
+        all[i].classList.add('correct');
+        all[i].textContent=w.w[i];
+      }else{
+        all[i].classList.add('wrong');
+        all[i].textContent=v[i]||'_';
+      }
+    }
+    chkTyped(inp,w.w);
+  };
+  btn.onclick=doCheck;
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')doCheck()});
+  ia.appendChild(inp);ia.appendChild(btn);
+  g.appendChild(lbl);g.appendChild(pa);g.appendChild(slots);g.appendChild(ia);
+
+  // Flash sequence: show word 1.5s → fade → reveal slots + input + hear button
   setTimeout(()=>{fw.classList.add('fading');fh.textContent=''},1500);
   setTimeout(()=>{
     fw.style.display='none';fh.style.display='none';
     hb.style.display='flex';wl.style.display='block';
     if(w.cap)capWarn.style.display='block';
+    slots.style.display='flex';
     ia.style.display='flex';
+    if(slots.children[0])slots.children[0].classList.add('active');
     inp.focus();
     sayWord(w.w);
   },1900);
