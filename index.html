@@ -734,14 +734,42 @@ function rSprint(g){
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')doCheck()});
   ia.appendChild(inp);ia.appendChild(btn);
 
-  // Backspace: remove last letter from input + slot
-  backBtn.onclick=()=>{
+  // Mic state - listening + baseline (input value at mic-start)
+  let listening=false;
+  let micBaseline='';
+
+  // Backspace: remove last letter. If mic is on, restart it so accumulated results don't replay.
+  const doBackspace=()=>{
+    if(busy)return;
     inp.value=inp.value.slice(0,-1);
     inp.dispatchEvent(new Event('input'));
-    inp.focus();
+    if(listening){
+      // Restart recognition with new baseline = current input
+      stopRecog();
+      listening=false;
+      micBtn.classList.remove('listening');
+      micBtn.textContent='🎤 Spell Aloud';
+      setTimeout(()=>micBtn.click(),150);
+    }else{
+      inp.focus();
+    }
   };
+  backBtn.onclick=doBackspace;
+
+  // Keyboard Backspace shortcut (works even when input not focused)
+  const keyHandler=(e)=>{
+    if(e.key==='Backspace'&&document.activeElement!==inp){
+      e.preventDefault();
+      doBackspace();
+    }
+  };
+  document.addEventListener('keydown',keyHandler);
+  // Cleanup on next question
+  S._cleanup=()=>document.removeEventListener('keydown',keyHandler);
+
   // Try Again: clear input and slots, restart mic if it was on
   tryBtn.onclick=()=>{
+    if(busy)return;
     const wasListening=listening;
     if(wasListening){stopRecog();listening=false;micBtn.classList.remove('listening');micBtn.textContent='🎤 Spell Aloud'}
     inp.value='';
@@ -753,9 +781,6 @@ function rSprint(g){
     if(wasListening)setTimeout(()=>micBtn.click(),200);
     else inp.focus();
   };
-
-  // Mic button click handler - toggle listening
-  let listening=false;
   micBtn.onclick=()=>{
     if(listening){
       stopRecog();
@@ -765,20 +790,22 @@ function rSprint(g){
       micStatus.textContent='Tap to speak each letter';
       return;
     }
+    micBaseline=inp.value; // remember what was already in the input
     const started=startRecog(
       (letters)=>{
-        // Update input AND slots with the heard letters (preserve capitalization from target word)
-        const trimmed=letters.slice(0,w.w.length);
-        let val='';
+        // Append heard letters to the baseline (so backspace+resume works)
+        const remaining=Math.max(0,w.w.length-micBaseline.length);
+        const trimmed=letters.slice(0,remaining);
+        let val=micBaseline;
         for(let i=0;i<trimmed.length;i++){
-          // If the target letter at this position is uppercase and heard matches ignore-case, preserve capital
-          if(w.w[i]&&w.w[i].toLowerCase()===trimmed[i])val+=w.w[i];
+          const pos=micBaseline.length+i;
+          if(w.w[pos]&&w.w[pos].toLowerCase()===trimmed[i])val+=w.w[pos];
           else val+=trimmed[i];
         }
         inp.value=val;
         inp.dispatchEvent(new Event('input'));
         // If she filled all letters, auto-submit after brief pause
-        if(trimmed.length>=w.w.length){
+        if(val.length>=w.w.length){
           setTimeout(()=>{if(listening){stopRecog();listening=false;micBtn.classList.remove('listening');doCheck()}},500);
         }
       },
@@ -962,6 +989,7 @@ function chkTyped(inp,correct){
 function processA(ok,word){
   if(busy)return;busy=true;
   stopRecog();
+  if(S._cleanup){S._cleanup();S._cleanup=null}
   const ws=S.ws[word];ws.a++;
   if(ok){
     ws.c++;S.sc++;S.streak++;if(S.streak>S.bestStreak)S.bestStreak=S.streak;
