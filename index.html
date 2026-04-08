@@ -139,11 +139,28 @@ input{font-family:inherit;outline:none;-webkit-tap-highlight-color:transparent}
 .hear-btn{
   background:linear-gradient(135deg,var(--teal),#14b8a6);color:var(--bg);
   font-size:1.1rem;font-weight:700;padding:14px 32px;border-radius:50px;
-  display:flex;align-items:center;gap:8px;justify-content:center;
+  display:flex;align-items:center;gap:8px;justify-content:center;cursor:pointer;
   box-shadow:0 4px 15px rgba(45,212,191,.3);transition:all .2s;
 }
 .hear-btn:active{transform:scale(.95)}
 .hear-btn.playing{animation:pulse .6s ease}
+
+.mic-btn{
+  background:linear-gradient(135deg,var(--pink),#ec4899);color:#fff;
+  font-size:1rem;font-weight:700;padding:12px 28px;border-radius:50px;
+  display:flex;align-items:center;gap:8px;justify-content:center;cursor:pointer;
+  box-shadow:0 4px 15px rgba(244,114,182,.3);transition:all .2s;
+}
+.mic-btn:active{transform:scale(.95)}
+.mic-btn.listening{
+  background:linear-gradient(135deg,var(--red),#dc2626);
+  animation:micPulse 1.2s ease infinite;
+}
+@keyframes micPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.7)}
+  50%{box-shadow:0 0 0 12px rgba(239,68,68,0)}
+}
+.mic-status{font-size:.75rem;color:var(--pink);margin-top:4px;min-height:1em}
 
 .flash-word{
   font-size:clamp(1.8rem,6vw,2.8rem);font-weight:800;letter-spacing:2px;
@@ -473,6 +490,85 @@ function sayWord(word){
   window.speechSynthesis.speak(u);
 }
 
+/* ===== SPEECH RECOGNITION (Spell Aloud) ===== */
+// Map spoken sounds to single letters. Kids say letter names, not phonics.
+const LETTER_MAP={
+  'a':'a','ay':'a','aye':'a','eh':'a',
+  'b':'b','be':'b','bee':'b','bea':'b',
+  'c':'c','see':'c','sea':'c','cee':'c','si':'c',
+  'd':'d','de':'d','dee':'d','the':'d',
+  'e':'e','ee':'e','eee':'e','he':'e','yi':'e',
+  'f':'f','ef':'f','eff':'f',
+  'g':'g','je':'g','gee':'g','jee':'g',
+  'h':'h','aitch':'h','haitch':'h','ache':'h',
+  'i':'i','eye':'i','aye':'i','hi':'i','aiy':'i',
+  'j':'j','jay':'j','jey':'j',
+  'k':'k','kay':'k','key':'k','okay':'k',
+  'l':'l','el':'l','ell':'l',
+  'm':'m','em':'m','emm':'m','am':'m',
+  'n':'n','en':'n','enn':'n','and':'n','in':'n',
+  'o':'o','oh':'o','owe':'o','ooh':'o','zero':'o',
+  'p':'p','pe':'p','pee':'p','pea':'p',
+  'q':'q','cue':'q','queue':'q','que':'q','kyu':'q',
+  'r':'r','ar':'r','arr':'r','are':'r','our':'r',
+  's':'s','es':'s','ess':'s','yes':'s',
+  't':'t','te':'t','tea':'t','tee':'t','ti':'t',
+  'u':'u','you':'u','ewe':'u','yu':'u',
+  'v':'v','ve':'v','vee':'v','we':'v',
+  'w':'w','double':'w','doubleyou':'w','dub':'w',
+  'x':'x','ex':'x','eks':'x',
+  'y':'y','why':'y','wye':'y','wi':'y',
+  'z':'z','ze':'z','zee':'z','zed':'z',
+};
+
+function parseLetters(transcript){
+  // Takes spoken text, returns array of letters. Strategy:
+  // 1. First try matching whole words to letter names
+  // 2. If transcript is a single word that matches a word the game asks for, spell it out
+  const tokens=transcript.toLowerCase().trim().replace(/[.,!?;:]/g,'').split(/\s+/);
+  const letters=[];
+  for(const tok of tokens){
+    if(LETTER_MAP[tok]){letters.push(LETTER_MAP[tok]);continue}
+    // Maybe it's just a letter character like "b" without space
+    if(tok.length===1&&/[a-z]/.test(tok)){letters.push(tok);continue}
+    // If it's a full word (like "cat"), spell it out letter by letter
+    if(tok.length>=2&&/^[a-z]+$/.test(tok)){
+      for(const ch of tok)letters.push(ch);
+    }
+  }
+  return letters;
+}
+
+let recog=null;
+function startRecog(onLetters,onStatus,onEnd){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){onStatus('Speech not supported on this browser');return false}
+  if(recog){try{recog.stop()}catch(e){}}
+  recog=new SR();
+  recog.continuous=true;
+  recog.interimResults=true;
+  recog.lang='en-US';
+  recog.maxAlternatives=1;
+  let lastFinal='';
+  recog.onresult=(e)=>{
+    let full='';
+    for(let i=0;i<e.results.length;i++){
+      full+=e.results[i][0].transcript+' ';
+    }
+    const letters=parseLetters(full);
+    onLetters(letters);
+    onStatus('Heard: '+full.trim().slice(-40));
+  };
+  recog.onerror=(e)=>{
+    onStatus('Mic error: '+e.error);
+    onEnd();
+  };
+  recog.onend=()=>{onEnd()};
+  try{recog.start();onStatus('🎤 Listening... say each letter');return true}
+  catch(e){onStatus('Could not start mic');return false}
+}
+function stopRecog(){if(recog){try{recog.stop()}catch(e){}recog=null}}
+
 function getRank(){let r=RANKS[0];for(const x of RANKS)if(S.xp>=x.t)r=x;return r}
 function getNext(){for(const r of RANKS)if(S.xp<r.t)return r;return null}
 function mastCt(){return Object.values(S.ws).filter(x=>x.m).length}
@@ -570,9 +666,16 @@ function rSprint(g){
     slots.appendChild(sl);
   }
 
+  // Mic button (Spell Aloud)
+  const micWrap=document.createElement('div');micWrap.style.cssText='display:none;flex-direction:column;align-items:center;gap:4px;width:100%';
+  const micBtn=document.createElement('button');micBtn.className='mic-btn';
+  micBtn.textContent='🎤 Spell Aloud';
+  const micStatus=document.createElement('div');micStatus.className='mic-status';micStatus.textContent='Tap to speak each letter';
+  micWrap.appendChild(micBtn);micWrap.appendChild(micStatus);
+
   const ia=document.createElement('div');ia.className='input-area';ia.style.display='none';
   const inp=document.createElement('input');inp.type='text';inp.className='spell-input';inp.id='sInp';
-  inp.autocomplete='off';inp.autocapitalize='off';inp.spellcheck=false;inp.placeholder='Type here...';
+  inp.autocomplete='off';inp.autocapitalize='off';inp.spellcheck=false;inp.placeholder='Or type here...';
   inp.maxLength=w.w.length+2;
 
   // Live-update slots as she types (no correctness feedback — preserve retrieval practice)
@@ -615,7 +718,46 @@ function rSprint(g){
   btn.onclick=doCheck;
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')doCheck()});
   ia.appendChild(inp);ia.appendChild(btn);
-  g.appendChild(lbl);g.appendChild(pa);g.appendChild(slots);g.appendChild(ia);
+
+  // Mic button click handler - toggle listening
+  let listening=false;
+  micBtn.onclick=()=>{
+    if(listening){
+      stopRecog();
+      listening=false;
+      micBtn.classList.remove('listening');
+      micBtn.textContent='🎤 Spell Aloud';
+      micStatus.textContent='Tap to speak each letter';
+      return;
+    }
+    const started=startRecog(
+      (letters)=>{
+        // Update input AND slots with the heard letters (preserve capitalization from target word)
+        const trimmed=letters.slice(0,w.w.length);
+        let val='';
+        for(let i=0;i<trimmed.length;i++){
+          // If the target letter at this position is uppercase and heard matches ignore-case, preserve capital
+          if(w.w[i]&&w.w[i].toLowerCase()===trimmed[i])val+=w.w[i];
+          else val+=trimmed[i];
+        }
+        inp.value=val;
+        inp.dispatchEvent(new Event('input'));
+        // If she filled all letters, auto-submit after brief pause
+        if(trimmed.length>=w.w.length){
+          setTimeout(()=>{if(listening){stopRecog();listening=false;micBtn.classList.remove('listening');doCheck()}},500);
+        }
+      },
+      (status)=>{micStatus.textContent=status},
+      ()=>{listening=false;micBtn.classList.remove('listening');micBtn.textContent='🎤 Spell Aloud'}
+    );
+    if(started){
+      listening=true;
+      micBtn.classList.add('listening');
+      micBtn.textContent='🛑 Stop';
+    }
+  };
+
+  g.appendChild(lbl);g.appendChild(pa);g.appendChild(slots);g.appendChild(micWrap);g.appendChild(ia);
 
   // Flash sequence: show word 1.5s → fade → reveal slots + input + hear button
   setTimeout(()=>{fw.classList.add('fading');fh.textContent=''},1500);
@@ -624,6 +766,7 @@ function rSprint(g){
     hb.style.display='flex';wl.style.display='block';
     if(w.cap)capWarn.style.display='block';
     slots.style.display='flex';
+    micWrap.style.display='flex';
     ia.style.display='flex';
     if(slots.children[0])slots.children[0].classList.add('active');
     inp.focus();
@@ -783,6 +926,7 @@ function chkTyped(inp,correct){
 
 function processA(ok,word){
   if(busy)return;busy=true;
+  stopRecog();
   const ws=S.ws[word];ws.a++;
   if(ok){
     ws.c++;S.sc++;S.streak++;if(S.streak>S.bestStreak)S.bestStreak=S.streak;
